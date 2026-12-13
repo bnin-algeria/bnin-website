@@ -1,5 +1,4 @@
 
-
 import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 import AddExperience from './AddExperience'
@@ -48,18 +47,19 @@ function HostDashboard() {
         setMessage('ليس لديك طلب مضيف مقبول.')
       } else {
         setHost(data[0])
-        const { data: experiencesData, error: experiencesError } =
-  await supabase
-    .from('experiences')
-    .select('*')
-    .eq('host_user_id', user.id)
-    .order('created_at', { ascending: false })
 
-if (experiencesError) {
-  setMessage('تعذر تحميل تجاربك: ' + experiencesError.message)
-} else {
-  setExperiences(experiencesData || [])
-}
+        const { data: experiencesData, error: experiencesError } =
+          await supabase
+            .from('experiences')
+            .select('*')
+            .eq('host_user_id', user.id)
+            .order('created_at', { ascending: false })
+
+        if (experiencesError) {
+          setMessage('تعذر تحميل تجاربك: ' + experiencesError.message)
+        } else {
+          setExperiences(experiencesData || [])
+        }
 
         const { data: bookingData, error: bookingError } =
           await supabase
@@ -126,7 +126,13 @@ if (experiencesError) {
         : 'تم رفض الحجز.'
     )
   }
+
   const toggleExperienceStatus = async (experience) => {
+    if (experience.is_archived) {
+      setMessage('لا يمكن تفعيل تجربة مؤرشفة. استعدها أولاً.')
+      return
+    }
+
     const newStatus = !experience.is_active
 
     const { error } = await supabase
@@ -134,6 +140,7 @@ if (experiencesError) {
       .update({ is_active: newStatus })
       .eq('id', experience.id)
       .eq('host_user_id', host.user_id)
+      .eq('is_archived', false)
 
     if (error) {
       setMessage('تعذر تغيير حالة التجربة: ' + error.message)
@@ -154,6 +161,99 @@ if (experiencesError) {
         : 'تم إيقاف التجربة مؤقتاً.'
     )
   }
+
+  // أرشفة التجربة مع الاحتفاظ بجميع بياناتها
+  const archiveExperience = async (experience) => {
+    const confirmed = window.confirm(
+      `هل تريدين أرشفة تجربة "${experience.title}"؟\n\nستختفي من قائمة التجارب المتاحة للسياح، لكن ستبقى بياناتها وحجوزاتها وتقييماتها محفوظة.`
+    )
+
+    if (!confirmed) return
+
+    const { data, error } = await supabase
+      .from('experiences')
+      .update({
+        is_archived: true,
+        archived_at: new Date().toISOString(),
+        is_active: false
+      })
+      .eq('id', experience.id)
+      .eq('host_user_id', host.user_id)
+      .eq('is_archived', false)
+      .select('id')
+
+    if (error) {
+      setMessage('تعذرت أرشفة التجربة: ' + error.message)
+      return
+    }
+
+    if (!data || data.length === 0) {
+      setMessage('لم تتم الأرشفة. ربما تغيرت حالة التجربة.')
+      return
+    }
+
+    setExperiences((prev) =>
+      prev.map((item) =>
+        item.id === experience.id
+          ? {
+              ...item,
+              is_archived: true,
+              archived_at: new Date().toISOString(),
+              is_active: false
+            }
+          : item
+      )
+    )
+
+    setMessage('تمت أرشفة التجربة بنجاح. جميع بياناتها محفوظة.')
+  }
+
+  // استعادة التجربة دون نشرها تلقائياً
+  const restoreExperience = async (experience) => {
+    const confirmed = window.confirm(
+      `هل تريدين استعادة تجربة "${experience.title}"؟\n\nستعود إلى قائمة تجاربك، لكنها ستبقى متوقفة حتى تعيدي تفعيلها.`
+    )
+
+    if (!confirmed) return
+
+    const { data, error } = await supabase
+      .from('experiences')
+      .update({
+        is_archived: false,
+        archived_at: null,
+        is_active: false
+      })
+      .eq('id', experience.id)
+      .eq('host_user_id', host.user_id)
+      .eq('is_archived', true)
+      .select('id')
+
+    if (error) {
+      setMessage('تعذرت استعادة التجربة: ' + error.message)
+      return
+    }
+
+    if (!data || data.length === 0) {
+      setMessage('لم تتم الاستعادة. ربما تغيرت حالة التجربة.')
+      return
+    }
+
+    setExperiences((prev) =>
+      prev.map((item) =>
+        item.id === experience.id
+          ? {
+              ...item,
+              is_archived: false,
+              archived_at: null,
+              is_active: false
+            }
+          : item
+      )
+    )
+
+    setMessage('تمت استعادة التجربة. يمكنك إعادة تفعيلها عند الحاجة.')
+  }
+
   const completeBooking = async (bookingId) => {
     const { error } = await supabase.rpc('complete_booking', {
       p_booking_id: bookingId
@@ -188,7 +288,7 @@ if (experiencesError) {
     )
   }
 
-    if (showAddExperience) {
+  if (showAddExperience) {
     return (
       <AddExperience
         experience={editingExperience}
@@ -207,9 +307,17 @@ if (experiencesError) {
     String(today.getMonth() + 1).padStart(2, '0'),
     String(today.getDate()).padStart(2, '0')
   ].join('-')
-    // إحصائيات نشاط المضيف
-  const totalExperiences = experiences.length
 
+  const activeExperiences = experiences.filter(
+    (experience) => !experience.is_archived
+  )
+
+  const archivedExperiences = experiences.filter(
+    (experience) => experience.is_archived
+  )
+
+  // الإحصائيات
+  const totalExperiences = activeExperiences.length
   const totalBookings = bookings.length
 
   const completedBookings = bookings.filter(
@@ -224,8 +332,25 @@ if (experiencesError) {
   )
 
   const bninCommission = completedRevenue * 0.10
-
   const hostEarnings = completedRevenue - bninCommission
+
+  const experienceCardStyle = {
+    background: '#fff',
+    border: '1px solid #E5DED2',
+    borderRadius: '14px',
+    padding: '20px'
+  }
+
+  const actionButtonStyle = {
+    width: '100%',
+    marginTop: '10px',
+    padding: '11px',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '14px'
+  }
 
   return (
     <div dir="rtl" style={{ padding: '30px' }}>
@@ -248,7 +373,8 @@ if (experiencesError) {
       </button>
 
       <h1>مرحباً بك في مجتمع BNIN</h1>
-            {/* إحصائيات المضيف */}
+
+      {/* إحصائيات المضيف */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -260,6 +386,11 @@ if (experiencesError) {
         <div style={statCardStyle}>
           <p style={statLabelStyle}>تجاربي الغذائية</p>
           <h2 style={statValueStyle}>{totalExperiences}</h2>
+        </div>
+
+        <div style={statCardStyle}>
+          <p style={statLabelStyle}>التجارب المؤرشفة</p>
+          <h2 style={statValueStyle}>{archivedExperiences.length}</h2>
         </div>
 
         <div style={statCardStyle}>
@@ -292,8 +423,8 @@ if (experiencesError) {
             {hostEarnings.toLocaleString('fr-FR')} دج
           </h2>
         </div>
-
       </div>
+
       <p>يسعدنا انضمامك إلى مضيفينا.</p>
 
       <div style={{
@@ -303,7 +434,6 @@ if (experiencesError) {
         marginTop: '20px'
       }}>
         <h2>معلومات المضيف</h2>
-
         <p><strong>نوع المضيف:</strong> {host.host_type}</p>
         <p><strong>الولاية:</strong> {host.wilaya}</p>
         <p><strong>البلدية:</strong> {host.city}</p>
@@ -328,93 +458,150 @@ if (experiencesError) {
       >
         إضافة تجربة جديدة +
       </button>
+
+      {/* التجارب غير المؤرشفة */}
       <div style={{ marginTop: '35px' }}>
-  <h2>تجاربي الغذائية</h2>
-  <p>متابعة التجارب التي أضفتها وحالة مراجعتها.</p>
+        <h2>تجاربي الغذائية</h2>
+        <p>متابعة التجارب التي أضفتها وحالة مراجعتها.</p>
 
-  {experiences.length === 0 ? (
-    <p>لم تضيفي أي تجربة غذائية بعد.</p>
-  ) : (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-      gap: '18px',
-      marginTop: '20px'
-    }}>
-      {experiences.map((experience) => (
-        <div
-          key={experience.id}
-          style={{
-            background: '#fff',
-            border: '1px solid #E5DED2',
-            borderRadius: '14px',
-            padding: '20px'
-          }}
-        >
-          <h3>{experience.title}</h3>
+        {activeExperiences.length === 0 ? (
+          <p>لا توجد تجارب حالياً في هذه القائمة.</p>
+        ) : (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '18px',
+            marginTop: '20px'
+          }}>
+            {activeExperiences.map((experience) => (
+              <div key={experience.id} style={experienceCardStyle}>
+                <h3>{experience.title}</h3>
 
-          <p>📍 {experience.wilaya} - {experience.city}</p>
-          <p>💰 السعر: {experience.price} دج</p>
+                <p>📍 {experience.wilaya} - {experience.city}</p>
+                <p>💰 السعر: {experience.price} دج</p>
 
-          <p>
-            حالة التجربة:
-            {experience.status === 'approved'
-              ? ' مقبولة ومنشورة'
-              : experience.status === 'pending'
-              ? ' قيد المراجعة'
-              : experience.status === 'rejected'
-              ? ' مرفوضة'
-              : experience.status}
-          </p>
-          <p>
-  حالة العرض:
-  {experience.is_active
-    ? ' مفعّلة ومتاحة للسياح'
-    : ' متوقفة مؤقتاً'}
-</p>
-                    <button
-            onClick={() => {
-              setEditingExperience(experience)
-              setShowAddExperience(true)
-            }}
-            style={{
-              width: '100%',
-              marginTop: '12px',
-              padding: '11px',
-              background: '#244b36',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px'
-            }}
-          >
-            تعديل التجربة
-          </button>
-                    <button
-            onClick={() => toggleExperienceStatus(experience)}
-            style={{
-              width: '100%',
-              marginTop: '10px',
-              padding: '11px',
-              background: experience.is_active ? '#823746' : '#244b36',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px'
-            }}
-          >
-            {experience.is_active
-              ? 'إيقاف التجربة مؤقتاً'
-              : 'إعادة تفعيل التجربة'}
-          </button>
-        </div>
-      ))}
-    </div>
-  )}
-</div>
+                <p>
+                  حالة التجربة:
+                  {experience.status === 'approved'
+                    ? ' مقبولة ومنشورة'
+                    : experience.status === 'pending'
+                    ? ' قيد المراجعة'
+                    : experience.status === 'rejected'
+                    ? ' مرفوضة'
+                    : experience.status}
+                </p>
 
+                <p>
+                  حالة العرض:
+                  {experience.is_active
+                    ? ' مفعّلة ومتاحة للسياح'
+                    : ' متوقفة مؤقتاً'}
+                </p>
+
+                <button
+                  onClick={() => {
+                    setEditingExperience(experience)
+                    setShowAddExperience(true)
+                  }}
+                  style={{
+                    ...actionButtonStyle,
+                    background: '#244b36'
+                  }}
+                >
+                  تعديل التجربة
+                </button>
+
+                <button
+                  onClick={() => toggleExperienceStatus(experience)}
+                  disabled={experience.status !== 'approved'}
+                  style={{
+                    ...actionButtonStyle,
+                    background: experience.is_active ? '#823746' : '#244b36',
+                    opacity: experience.status !== 'approved' ? 0.5 : 1,
+                    cursor: experience.status !== 'approved' ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  {experience.is_active
+                    ? 'إيقاف التجربة مؤقتاً'
+                    : 'إعادة تفعيل التجربة'}
+                </button>
+
+                <button
+                  onClick={() => archiveExperience(experience)}
+                  style={{
+                    ...actionButtonStyle,
+                    background: '#76634f'
+                  }}
+                >
+                  أرشفة التجربة
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* التجارب المؤرشفة */}
+      <div style={{
+        marginTop: '40px',
+        padding: '22px',
+        background: '#f7f3ed',
+        borderRadius: '14px'
+      }}>
+        <h2>أرشيف تجاربي</h2>
+        <p>
+          التجارب الموجودة هنا مخفية عن السياح، لكن بياناتها وحجوزاتها محفوظة.
+        </p>
+
+        {archivedExperiences.length === 0 ? (
+          <p>لا توجد تجارب مؤرشفة حالياً.</p>
+        ) : (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '18px',
+            marginTop: '20px'
+          }}>
+            {archivedExperiences.map((experience) => (
+              <div
+                key={experience.id}
+                style={{
+                  ...experienceCardStyle,
+                  border: '1px solid #c9bca9'
+                }}
+              >
+                <h3>{experience.title}</h3>
+
+                <p>📍 {experience.wilaya} - {experience.city}</p>
+                <p>💰 السعر: {experience.price} دج</p>
+
+                <p style={{ color: '#823746', fontWeight: 'bold' }}>
+                  هذه التجربة مؤرشفة
+                </p>
+
+                <p>
+                  تاريخ الأرشفة:
+                  {experience.archived_at
+                    ? ' ' + new Date(experience.archived_at).toLocaleDateString('ar-DZ')
+                    : ' غير محدد'}
+                </p>
+
+                <button
+                  onClick={() => restoreExperience(experience)}
+                  style={{
+                    ...actionButtonStyle,
+                    background: '#244b36'
+                  }}
+                >
+                  استعادة التجربة
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* إدارة الحجوزات */}
       <div style={{ marginTop: '35px' }}>
         <h2>إدارة الحجوزات</h2>
         <p>طلبات الحجز الواردة على تجاربك الغذائية.</p>
@@ -551,6 +738,7 @@ if (experiencesError) {
     </div>
   )
 }
+
 const statCardStyle = {
   background: '#fff',
   border: '1px solid #E5DED2',
@@ -572,3 +760,5 @@ const statValueStyle = {
 }
 
 export default HostDashboard
+
+

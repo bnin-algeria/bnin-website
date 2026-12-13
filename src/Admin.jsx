@@ -426,20 +426,22 @@ setLoading(false)
     if (method === 'other') return 'طريقة أخرى'
     return method
   }
-  const getHostName = (hostId) => {
-  const host = applications.find(
-    (application) => application.user_id === hostId
-  )
+  
 
-  if (!host) return 'مضيف غير معروف'
-
-  return (
-    host.name ||
-    host.full_name ||
-    host.host_name ||
-    host.email ||
-    'مضيف'
+const getHostApplication = (experience) => {
+  return applications.find(
+    (application) =>
+      application.id === experience.host_application_id
+  ) || applications.find(
+    (application) =>
+      application.user_id === experience.host_user_id
   )
+}
+
+const getHostName = (experience) => {
+  const host = getHostApplication(experience)
+
+  return host?.full_name || 'اسم المضيف غير متوفر'
 }
 
   const formatMoney = (amount) => {
@@ -891,6 +893,11 @@ setLoading(false)
 
                     <div style={styles.infoGrid}>
                       <div style={styles.info}>
+  <strong>اسم المضيف</strong>
+  <br />
+  {application.full_name || 'غير مسجل'}
+</div>
+                      <div style={styles.info}>
                         <strong>نوع المضيف</strong>
                         <br />
                         {getHostType(application.host_type)}
@@ -1042,7 +1049,58 @@ setLoading(false)
                       <br />
                       {experience.description}
                     </p>
+{(() => {
+  const host = getHostApplication(experience)
 
+  return (
+    <div style={{
+      marginTop: '15px',
+      padding: '15px',
+      background: colors.greenLight,
+      border: `1px solid ${colors.border}`,
+      borderRadius: '12px'
+    }}>
+      <h4 style={{
+        color: colors.green,
+        margin: '0 0 12px'
+      }}>
+        معلومات المضيف
+      </h4>
+
+      <div style={styles.infoGrid}>
+        <div style={styles.info}>
+          <strong>اسم المضيف</strong>
+          <br />
+          {getHostName(experience)}
+        </div>
+
+        <div style={styles.info}>
+          <strong>نوع المضيف</strong>
+          <br />
+          {getHostType(host?.host_type)}
+        </div>
+
+        <div style={styles.info}>
+          <strong>رقم الهاتف</strong>
+          <br />
+          {host?.phone || 'غير متوفر'}
+        </div>
+
+        <div style={styles.info}>
+          <strong>الولاية</strong>
+          <br />
+          {host?.wilaya || experience.wilaya || 'غير محددة'}
+        </div>
+
+        <div style={styles.info}>
+          <strong>البلدية</strong>
+          <br />
+          {host?.city || experience.city || 'غير محددة'}
+        </div>
+      </div>
+    </div>
+  )
+})()}
                     {experience.image_url && (
                       <p>
                         <a

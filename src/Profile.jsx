@@ -12,7 +12,11 @@ function Profile({ profile, session, hostApplication, onBack, onMyBookings, onHo
   const [passportLoading, setPassportLoading] = useState(true)
   const [passportError, setPassportError] = useState('')
 
-  const isHost = hostApplication?.status === 'approved'
+  const isHost = profile?.role === 'host'
+const isTourist = profile?.role === 'tourist'
+  console.log('User role:', profile?.role)
+console.log('Is tourist:', isTourist)
+console.log('Is host:', isHost)
 
   useEffect(() => {
     const getStamps = async () => {
@@ -557,35 +561,40 @@ function Profile({ profile, session, hostApplication, onBack, onMyBookings, onHo
           padding: '10px 22px',
           marginTop: '20px'
         }}>
-          <button onClick={onMyBookings} style={menuStyle}>
-           {language === 'ar'
-  ? 'حجوزاتي ←'
-  : language === 'fr'
-    ? 'Mes réservations ←'
-    : 'My bookings ←'}
-          </button>
+         {isTourist && (
+  <button onClick={onMyBookings} style={menuStyle}>
+    {language === 'ar'
+      ? 'حجوزاتي ←'
+      : language === 'fr'
+        ? 'Mes réservations ←'
+        : 'My bookings ←'}
+  </button>
+)}
 
-          {isHost && (
-            <button onClick={onHostDashboard} style={menuStyle}>
-             {language === 'ar'
-  ? 'لوحة المضيف ←'
-  : language === 'fr'
-    ? 'Espace hôte ←'
-    : 'Host dashboard ←'}
-            </button>
-          )}
+{isHost && (
+  <button onClick={onHostDashboard} style={menuStyle}>
+    {language === 'ar'
+      ? 'لوحة المضيف ←'
+      : language === 'fr'
+        ? 'Espace hôte ←'
+        : 'Host dashboard ←'}
+  </button>
+)}
 
-          <button onClick={signOut} style={{
-            ...menuStyle,
-            color: '#823746',
-            borderBottom: 'none'
-          }}>
-           {language === 'ar'
-  ? 'تسجيل الخروج'
-  : language === 'fr'
-    ? 'Déconnexion'
-    : 'Log out'}
-          </button>
+<button
+  onClick={signOut}
+  style={{
+    ...menuStyle,
+    color: '#823746',
+    borderBottom: 'none'
+  }}
+>
+  {language === 'ar'
+    ? 'تسجيل الخروج'
+    : language === 'fr'
+      ? 'Déconnexion'
+      : 'Log out'}
+</button>
         </div>
 
         <p style={{

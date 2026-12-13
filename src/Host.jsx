@@ -21,6 +21,7 @@ function Host() {
  const [application, setApplication] = useState(null)
 const [checkingApplication, setCheckingApplication] = useState(true)
  
+
 useEffect(() => {
   const checkApplication = async () => {
     const { data: { user }, error: userError } =
@@ -31,24 +32,53 @@ useEffect(() => {
       return
     }
 
-    const { data, error } = await supabase
-      .from('host_applications')
-      .select(`
-        id,
-        host_type,
-        wilaya,
-        experience_title,
-        status,
-        created_at
-      `)
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
+    const { data: activeApplication, error: activeError } =
+      await supabase
+        .from('host_applications')
+        .select(`
+          id,
+          full_name,
+          host_type,
+          wilaya,
+          experience_title,
+          status,
+          created_at
+        `)
+        .eq('user_id', user.id)
+        .in('status', ['pending', 'approved'])
+        .order('created_at', { ascending: false })
+        .limit(1)
 
-    if (error) {
-      console.error('Application check error:', error.message)
+    if (activeError) {
+      console.error('Application check error:', activeError.message)
+      setCheckingApplication(false)
+      return
+    }
+
+    if (activeApplication?.length > 0) {
+      setApplication(activeApplication[0])
     } else {
-      setApplication(data?.[0] || null)
+      const { data: rejectedApplication, error } = await supabase
+        .from('host_applications')
+        .select(`
+          id,
+          full_name,
+          host_type,
+          wilaya,
+          experience_title,
+          status,
+          created_at
+        `)
+        .eq('user_id', user.id)
+        .eq('status', 'rejected')
+        .order('created_at', { ascending: false })
+        .limit(1)
+
+      if (error) {
+        console.error('Rejected application check error:', error.message)
+      } else {
+        setApplication(rejectedApplication?.[0] || null)
+      }
     }
 
     setCheckingApplication(false)
@@ -56,6 +86,7 @@ useEffect(() => {
 
   checkApplication()
 }, [])
+
 
 
   const updateForm = (e) => {
@@ -104,6 +135,24 @@ useEffect(() => {
         throw new Error('يرجى تسجيل الدخول أولاً.')
       }
 
+const { data: activeApplications, error: checkError } =
+  await supabase
+    .from('host_applications')
+    .select('id, status')
+    .eq('user_id', user.id)
+    .in('status', ['pending', 'approved'])
+    .limit(1)
+
+if (checkError) throw checkError
+
+if (activeApplications?.length > 0) {
+  throw new Error(
+    activeApplications[0].status === 'approved'
+      ? 'لديك طلب مقبول بالفعل.'
+      : 'لديك طلب قيد المراجعة بالفعل.'
+  )
+}
+
       const hostType = {
         'عائلة': 'family',
         'طاهٍ محترف': 'chef',
@@ -113,14 +162,15 @@ useEffect(() => {
       const { error } = await supabase
         .from('host_applications')
         .insert({
-          user_id: user.id,
-          phone: form.phone,
-          host_type: hostType[form.type],
-          wilaya: form.wilaya,
-          city: form.city,
-          experience_title: form.experience,
-          description: form.description,
-        })
+  user_id: user.id,
+  full_name: form.name.trim(),
+  phone: form.phone,
+  host_type: hostType[form.type],
+  wilaya: form.wilaya,
+  city: form.city,
+  experience_title: form.experience,
+  description: form.description,
+})
 
       if (error) throw error
 
@@ -171,10 +221,12 @@ useEffect(() => {
   <div className="host-form">
     <p>جارٍ التحقق من طلب الانضمام...</p>
   </div>
-) : application ? (
+) : application && application.status !== 'rejected' ? (
   <div className="host-form">
     <h3>طلب الانضمام إلى BNIN</h3>
-
+<p>
+  <strong>اسم المضيف:</strong> {application.full_name || 'غير مسجل'}
+</p>
     <h2>{application.experience_title}</h2>
 
     <p>
@@ -206,6 +258,16 @@ useEffect(() => {
   </div>
 ) : (
   <form className="host-form" onSubmit={handleSubmit}>
+
+{application?.status === 'rejected' && (
+  <div className="host-note">
+    <h3>يمكنك إعادة التقديم!</h3>
+    <p>
+      تم رفض طلبك السابق. يمكنك مراجعة معلوماتك
+      وإرسال طلب جديد للانضمام إلى مجتمع BNIN.
+    </p>
+  </div>
+)}
 
 
           <h3>المعلومات الشخصية</h3>

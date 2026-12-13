@@ -2557,3 +2557,61 @@ a {
   grid-template-columns: 1fr !important;
 }
 
+/* BNIN — Clear homepage actions */
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.hero-actions .hero-button,
+.hero-secondary-button {
+  min-height: 52px;
+  padding: 14px 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.hero-actions .hero-button {
+  margin-top: 0;
+}
+
+.hero-secondary-button {
+  color: #fff;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .65);
+}
+
+.hero-actions .hero-button:hover,
+.hero-secondary-button:hover {
+  transform: translateY(-2px);
+}
+
+.hero-secondary-button:hover {
+  background: rgba(255, 255, 255, .24);
+}
+
+@media (max-width: 600px) {
+  .hero-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .hero-actions .hero-button,
+  .hero-secondary-button {
+    width: 100%;
+  }
+}
+

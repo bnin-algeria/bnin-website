@@ -299,24 +299,30 @@ function ExperienceDetails({ experience, onBack, onBook }) {
             {translatedDescription}
           </p>
 
-          <button
-            onClick={() => onBook?.(experience)}
-            style={{
-              marginTop: '25px',
-              width: '100%',
-              padding: '16px',
-              background: '#193D32',
-              color: '#FFFFFF',
-              border: 'none',
-              borderRadius: '10px',
-              fontSize: '17px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              fontFamily: 'inherit'
-            }}
-          >
-            {text.book}
-          </button>
+          
+          {onBook && (
+            <button
+              onClick={() => onBook(experience)}
+              style={{
+                marginTop: '25px',
+                width: '100%',
+                padding: '16px',
+                background: '#193D32',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '10px',
+                fontSize: '17px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit'
+              }}
+            >
+              {text.book}
+            </button>
+          )}
+
+          {/* Reviews section */}
+
 
           {/* Reviews section */}
 

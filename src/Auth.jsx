@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { supabase } from './supabaseClient'
 import './Auth.css'
 
-function Auth({ onBack }) {
+function Auth({ onBack, initialAccountType = 'tourist' }) {
   const [mode, setMode] = useState('signup')
   const [loading, setLoading] = useState(false)
 const [message, setMessage] = useState('')
   const [language, setLanguage] = useState('ar')
+  const [accountType, setAccountType] = useState(initialAccountType)
 
   const [form, setForm] = useState({
     name: '',
@@ -61,15 +62,20 @@ const [message, setMessage] = useState('')
         email: form.email,
         password: form.password,
         options: {
-          data: {
-            full_name: form.name,
-          },
-        },
+  data: {
+    full_name: form.name,
+    account_type: accountType,
+  },
+},
       })
 
       if (error) throw error
 
-      setMessage('تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيد التسجيل.')
+      setMessage(
+  accountType === 'host'
+    ? 'تم إنشاء حسابك كمضيف بنجاح. تحقق من بريدك الإلكتروني لتأكيد التسجيل، وبعد الدخول يمكنك تقديم طلب الانضمام إلى مضيفي بنين. ستتمكن من تقديم التجارب بعد موافقة الإدارة.'
+    : 'تم إنشاء حسابك كسائح بنجاح. تحقق من بريدك الإلكتروني لتأكيد التسجيل، ثم سجل الدخول لاكتشاف تجارب الطعام وحجزها.'
+)
     } else {
       const { error } = await supabase.auth.signInWithPassword({
         email: form.email,
@@ -158,11 +164,43 @@ const [message, setMessage] = useState('')
 {message && (
   <p className="auth-message">{message}</p>
 )}
-            <form onSubmit={handleSubmit}>
+            
+<form onSubmit={handleSubmit}>
 
-              {mode === 'signup' && (
-                <div className="auth-field">
-                  <label>الاسم الكامل</label>
+  {mode === 'signup' && (
+    <>
+      <div className="auth-field">
+        <label>كيف تريد استخدام BNIN؟</label>
+
+        <div className="account-type-options">
+
+          <button
+            type="button"
+            className={accountType === 'tourist' ? 'account-type active' : 'account-type'}
+            onClick={() => setAccountType('tourist')}
+          >
+            <strong>سائح</strong>
+            <span>أريد اكتشاف التجارب وحجزها</span>
+          </button>
+
+          <button
+            type="button"
+            className={accountType === 'host' ? 'account-type active' : 'account-type'}
+            onClick={() => setAccountType('host')}
+          >
+            <strong>مضيف</strong>
+            <span>أريد تقديم تجارب الطعام</span>
+          </button>
+
+        </div>
+      </div>
+    </>
+  )}
+
+  {mode === 'signup' && (
+    <div className="auth-field">
+      <label>الاسم الكامل</label>
+
                   <input
                     type="text"
                     name="name"
