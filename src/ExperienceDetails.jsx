@@ -143,31 +143,30 @@ hostUnavailable: isArabic ? 'معلومات المضيف غير متاحة'
     setHostName('')
     setHostLoading(true)
 
-    if (!experience?.host_user_id) {
-      setHostName('لم يصل معرّف المضيف إلى الصفحة')
+    if (!experience?.id) {
       setHostLoading(false)
       return
     }
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', experience.host_user_id)
-      .maybeSingle()
+    const { data, error } = await supabase.rpc(
+      'get_experience_host_name',
+      {
+        p_experience_id: experience.id
+      }
+    )
 
     if (error) {
-      setHostName('خطأ في قراءة بيانات المضيف: ' + error.message)
-    } else if (!data) {
-      setHostName('لم يتم العثور على سجل المضيف')
+      console.error('Host name loading error:', error)
+      setHostName('')
     } else {
-      setHostName(data.full_name || 'الاسم فارغ')
+      setHostName(data || '')
     }
 
     setHostLoading(false)
   }
 
   loadHost()
-}, [experience?.host_user_id])
+}, [experience?.id])
   if (!experience) {
     return null
   }
