@@ -46,6 +46,14 @@ const en = {
 
   experiencesTitle: 'Experiences in Sidi Bel Abbès',
   experiencesSubtitle: 'Prices are per person.',
+  storyTitle: 'The story behind Algerian cuisine',
+storySubtitle: 'Every dish carries a story, every region has its own flavour.',
+storyDishTitle: 'Dishes with stories',
+storyDishText: 'Discover traditional recipes and the flavours that make each Algerian region unique.',
+storyHospitalityTitle: 'Hospitality from the heart',
+storyHospitalityText: 'Experience the warmth of Algerian hospitality around a shared table.',
+storyExperienceTitle: 'Authentic experiences',
+storyExperienceText: 'Taste local specialities and discover the traditions behind their preparation.',
   resultsCount: (n) => `${n} ${n === 1 ? 'experience' : 'experiences'}`,
   loading: 'Loading experiences',
   empty: 'No experiences match this filter yet.',
@@ -127,6 +135,14 @@ const fr = {
 
   experiencesTitle: 'Expériences à Sidi Bel Abbès',
   experiencesSubtitle: 'Prix par personne.',
+  storyTitle: 'Les histoires derrière la cuisine algérienne',
+storySubtitle: 'Chaque plat raconte une histoire, chaque région révèle ses saveurs.',
+storyDishTitle: 'Des plats qui racontent',
+storyDishText: 'Découvrez les recettes traditionnelles et les saveurs qui rendent chaque région algérienne unique.',
+storyHospitalityTitle: 'Une hospitalité chaleureuse',
+storyHospitalityText: 'Découvrez la générosité de l’accueil algérien autour d’une table partagée.',
+storyExperienceTitle: 'Des expériences authentiques',
+storyExperienceText: 'Goûtez aux spécialités locales et découvrez les traditions de leur préparation.',
   resultsCount: (n) => `${n} expérience${n > 1 ? 's' : ''}`,
   loading: 'Chargement des expériences',
   empty: 'Aucune expérience ne correspond à ce filtre pour le moment.',
@@ -213,6 +229,14 @@ const ar = {
 
   experiencesTitle: 'التجارب في سيدي بلعباس',
   experiencesSubtitle: 'الأسعار للشخص الواحد.',
+  storyTitle: 'حكاية المطبخ الجزائري',
+storySubtitle: 'كل طبق يحمل حكاية، وكل منطقة تخبئ نكهة تستحق الاكتشاف.',
+storyDishTitle: 'أطباق تحمل الحكايات',
+storyDishText: 'اكتشف الوصفات التقليدية والنكهات التي تميز كل منطقة من الجزائر.',
+storyHospitalityTitle: 'ضيافة من القلب',
+storyHospitalityText: 'عش دفء الضيافة الجزائرية وشارك الآخرين مائدة تجمعهم.',
+storyExperienceTitle: 'تجارب أصيلة',
+storyExperienceText: 'تذوق الأطباق المحلية واكتشف التقاليد والطرق التي تُحضّر بها.',
   resultsCount: (n) => {
     if (n === 1) return 'تجربة واحدة'
     if (n === 2) return 'تجربتان'

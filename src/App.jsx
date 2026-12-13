@@ -244,6 +244,38 @@ const [showNotifications, setShowNotifications] = useState(false)
     return () => subscription.unsubscribe()
   }, [])
 
+useEffect(() => {
+  let isActive = true
+
+  const loadProfile = async () => {
+    if (!session?.user?.id) {
+      setProfile(null)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', session.user.id)
+      .maybeSingle()
+
+    if (!isActive) return
+
+    if (error) {
+      console.error('Profile loading error:', error.message)
+      return
+    }
+
+    setProfile(data)
+  }
+
+  loadProfile()
+
+  return () => {
+    isActive = false
+  }
+}, [session?.user?.id])
+
   useEffect(() => {
     const loadNotifications = async () => {
       if (!session?.user?.id) {
@@ -274,7 +306,8 @@ const [showNotifications, setShowNotifications] = useState(false)
   }, [session])
 
   const [showAuth, setShowAuth] = useState(false)
-  const [authAccountType, setAuthAccountType] = useState('tourist')
+const [authAccountType, setAuthAccountType] = useState('tourist')
+const [authMode, setAuthMode] = useState('login')
   const [search, setSearch] = useState('')
   const [selectedWilaya, setSelectedWilaya] = useState('سيدي بلعباس')
   const [experiences, setExperiences] = useState([])
@@ -284,13 +317,8 @@ const [showNotifications, setShowNotifications] = useState(false)
   const [showBooking, setShowBooking] = useState(false)
   const [showMyBookings, setShowMyBookings] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
-useEffect(() => {
-  if (session) {
-    setShowAuth(false)
-  }
-}, [session])
-useEffect(() => {
-  const getExperiences = async () => {
+  useEffect(() => {
+  const loadExperiences = async () => {
     setExperienceStatus('loading')
 
     const { data, error } = await supabase
@@ -299,43 +327,25 @@ useEffect(() => {
       .eq('status', 'approved')
       .eq('is_active', true)
       .eq('is_archived', false)
-      .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('Experiences error:', error.message)
+      console.error('Experiences loading error:', error.message)
       setExperienceStatus('error')
       return
     }
 
     setExperiences(data || [])
-    setExperienceStatus('ready')
+    setExperienceStatus('success')
   }
 
-  getExperiences()
+  loadExperiences()
 }, [experienceReloadKey])
-  useEffect(() => {
-  const getProfile = async () => {
-    if (!session) {
-      setProfile(null)
-      return
-    }
-
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .single()
-
-    if (error) {
-      console.error('Profile error:', error.message)
-      return
-    }
-
-    setProfile(data)
+useEffect(() => {
+  if (session) {
+    setShowAuth(false)
   }
-
-  getProfile()
 }, [session])
+
 useEffect(() => {
   const getHostApplication = async () => {
     if (!session) {
@@ -357,14 +367,43 @@ useEffect(() => {
     }
 
     setHostApplication(data)
+
+    const accountType = session.user.user_metadata?.account_type
+
+    if (accountType === 'host' || data) {
+      setShowAuth(false)
+      setShowAdmin(false)
+      setShowProfile(false)
+      setShowMyBookings(false)
+
+      if (data?.status === 'approved') {
+        setShowHost(false)
+        setShowHostDashboard(true)
+      } else {
+        setShowHostDashboard(false)
+        setShowHost(true)
+      }
+    }
   }
 
   getHostApplication()
 }, [session])
- if (showHostDashboard) {
-  return <HostDashboard />
-}
 
+ if (showHostDashboard) {
+  return (
+    <HostDashboard
+      onBack={() => {
+        setShowHostDashboard(false)
+        setShowHost(false)
+        setShowAdmin(false)
+        setShowProfile(false)
+        setShowMyBookings(false)
+        setShowBooking(false)
+        setSelectedExperience(null)
+      }}
+    />
+  )
+}
 if (showHost) {
   return <Host />
 }
@@ -377,6 +416,7 @@ if (showAdmin && profile?.role === 'admin') {
     <Auth
       onBack={() => setShowAuth(false)}
       initialAccountType={authAccountType}
+      initialMode={authMode}
     />
   )
 }
@@ -631,6 +671,7 @@ const accountSlot = session ? (
     </div>
   </>
 ) : null
+
 const handleHomeNavigate = (destination) => {
   switch (destination) {
     case 'home':
@@ -646,11 +687,13 @@ const handleHomeNavigate = (destination) => {
 
     case 'touristLogin':
       setAuthAccountType('tourist')
+      setAuthMode('login')
       setShowAuth(true)
       break
 
     case 'hostLogin':
       setAuthAccountType('host')
+      setAuthMode('login')
       setShowAuth(true)
       break
 
@@ -659,6 +702,7 @@ const handleHomeNavigate = (destination) => {
         setShowHost(true)
       } else {
         setAuthAccountType('host')
+        setAuthMode('signup')
         setShowAuth(true)
       }
       break
@@ -672,6 +716,7 @@ const handleHomeNavigate = (destination) => {
       break
   }
 }
+
   if (showProfile && session) {
   return (
     <Profile

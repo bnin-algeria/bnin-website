@@ -39,11 +39,12 @@ const [submittingCancellation, setSubmittingCancellation] = useState(null)
           status,
           created_at,
           experiences (
-            title,
-            wilaya,
-            city,
-            image_url
-          ),
+  title,
+  wilaya,
+  city,
+  image_url,
+  host_user_id
+),
           reviews (
             id,
             rating,
@@ -57,7 +58,39 @@ const [submittingCancellation, setSubmittingCancellation] = useState(null)
 if (error) {
   setMessage('تعذر تحميل الحجوزات: ' + error.message)
 } else {
-  setBookings(data || [])
+  const hostIds = [
+    ...new Set(
+      (data || [])
+        .map((booking) => booking.experiences?.host_user_id)
+        .filter(Boolean)
+    )
+  ]
+
+  let hosts = []
+
+  if (hostIds.length > 0) {
+    const { data: hostsData, error: hostsError } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', hostIds)
+
+    if (hostsError) {
+      console.error('Hosts loading error:', hostsError.message)
+    } else {
+      hosts = hostsData || []
+    }
+  }
+
+  const bookingsWithHosts = (data || []).map((booking) => {
+    const hostId = booking.experiences?.host_user_id
+
+    return {
+      ...booking,
+      host: hosts.find((host) => host.id === hostId) || null
+    }
+  })
+
+  setBookings(bookingsWithHosts)
 }
 
 const { data: requestsData, error: requestsError } = await supabase
@@ -297,7 +330,17 @@ const submitCancellationRequest = async (booking) => {
                   }}>
                     {booking.experiences?.title}
                   </h3>
-
+<div style={{
+  marginBottom: '15px',
+  padding: '12px',
+  background: '#F5F0E6',
+  borderRadius: '10px',
+  color: '#193D32',
+  fontSize: '14px'
+}}>
+  <strong>المضيف:</strong>{' '}
+  {booking.host?.full_name || 'معلومات المضيف غير متاحة'}
+</div>
                   {booking.experiences?.image_url && (
                     <img
                       src={booking.experiences.image_url}

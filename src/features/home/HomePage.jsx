@@ -1,7 +1,6 @@
 import { ExperienceFilters } from './components/ExperienceFilters'
 import { ExperienceGrid } from './components/ExperienceGrid'
 import { HeroSearch } from './components/HeroSearch'
-import { HostInvite } from './components/HostInvite'
 import { HowItWorks } from './components/HowItWorks'
 import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
@@ -105,8 +104,37 @@ export default function HomePage({
           </div>
         </section>
 
+                <section className="bn-section bn-section--story" aria-labelledby="bn-story-title">
+          <div className="bn-wrap">
+            <div className="bn-section__head">
+              <h2 id="bn-story-title">{labels.storyTitle}</h2>
+              <p>{labels.storySubtitle}</p>
+            </div>
+
+            <div className="bn-story-grid">
+              <article className="bn-story-card">
+                <span className="bn-story-number">01</span>
+                <h3>{labels.storyDishTitle}</h3>
+                <p>{labels.storyDishText}</p>
+              </article>
+
+              <article className="bn-story-card">
+                <span className="bn-story-number">02</span>
+                <h3>{labels.storyHospitalityTitle}</h3>
+                <p>{labels.storyHospitalityText}</p>
+              </article>
+
+              <article className="bn-story-card">
+                <span className="bn-story-number">03</span>
+                <h3>{labels.storyExperienceTitle}</h3>
+                <p>{labels.storyExperienceText}</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         <HowItWorks labels={labels} />
-        <HostInvite labels={labels} onNavigate={onNavigate} />
+
       </main>
 
       {showFooter ? (

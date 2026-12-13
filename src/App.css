@@ -2614,4 +2614,30 @@ a {
     width: 100%;
   }
 }
+/* BNIN — Account Menu Header Separation */
 
+.account-dropdown {
+  gap: 3px !important;
+}
+
+.account-dropdown-heading {
+  margin-bottom: 12px !important;
+  padding-bottom: 16px !important;
+  gap: 8px !important;
+  border-bottom: 1px solid #eae3d8;
+}
+
+.account-dropdown > button:first-of-type {
+  margin-top: 0 !important;
+}
+.account-dropdown-heading {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  line-height: 1.8 !important;
+}
+
+.account-dropdown-heading small {
+  display: block !important;
+  margin-top: 4px !important;
+}

@@ -22,10 +22,9 @@ export function SiteHeader({ labels, onNavigate, languages, currentLanguage, onL
   }, [menuOpen])
 
   const navItems = [
-    { id: HOME_SECTIONS.EXPERIENCES, label: labels.navExperiences },
-    { id: HOME_SECTIONS.HOW_IT_WORKS, label: labels.navHowItWorks },
-    { id: HOME_SECTIONS.HOSTS, label: labels.navBecomeHost },
-  ]
+  { id: HOME_SECTIONS.EXPERIENCES, label: labels.navExperiences },
+  { id: HOME_SECTIONS.HOW_IT_WORKS, label: labels.navHowItWorks },
+]
 
   const go = (destination) => {
     closeMenu()
@@ -49,6 +48,14 @@ export function SiteHeader({ labels, onNavigate, languages, currentLanguage, onL
         {item.label}
       </a>
     ))
+     const becomeHostButton = (
+    <Button
+      variant="secondary"
+      onClick={() => go(HOME_DESTINATIONS.HOST_SIGNUP)}
+    >
+      {labels.navBecomeHost}
+    </Button>
+  )
 
   return (
     <header className="bn-header">
@@ -63,8 +70,9 @@ export function SiteHeader({ labels, onNavigate, languages, currentLanguage, onL
 </button>
 
         <nav className="bn-header__nav" aria-label={labels.mainNav}>
-          {renderNavLinks()}
-        </nav>
+  {renderNavLinks()}
+  {becomeHostButton}
+</nav>
 
         <div className="bn-header__actions">
           <LanguageSelect
@@ -99,7 +107,10 @@ export function SiteHeader({ labels, onNavigate, languages, currentLanguage, onL
           onChange={onLanguageChange}
           block
         />
-        <div className="bn-mobile-menu__auth">{authActions}</div>
+        <div className="bn-mobile-menu__auth">
+  {becomeHostButton}
+  {authActions}
+</div>
       </div>
     </header>
   )

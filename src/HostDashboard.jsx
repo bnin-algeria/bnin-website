@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 import AddExperience from './AddExperience'
 
-function HostDashboard() {
+function HostDashboard({ onBack }) {
   const [host, setHost] = useState(null)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
@@ -356,7 +356,7 @@ function HostDashboard() {
     <div dir="rtl" style={{ padding: '30px' }}>
 
       <button
-        onClick={() => window.location.reload()}
+  onClick={onBack}
         style={{
           background: '#823746',
           color: '#fff',

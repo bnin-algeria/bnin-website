@@ -9,11 +9,19 @@ function ExperienceDetails({ experience, onBack, onBook }) {
   const [reviews, setReviews] = useState([])
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [reviewsError, setReviewsError] = useState('')
-
+  const [hostName, setHostName] = useState('')
+const [hostLoading, setHostLoading] = useState(true)
   const isArabic = language === 'ar'
   const isFrench = language === 'fr'
 
   const text = {
+    host: isArabic ? 'المضيف'
+  : isFrench ? 'Votre hôte'
+  : 'Your host',
+
+hostUnavailable: isArabic ? 'معلومات المضيف غير متاحة'
+  : isFrench ? 'Informations sur l’hôte non disponibles'
+  : 'Host information unavailable',
     back: isArabic ? 'العودة إلى التجارب'
       : isFrench ? 'Retour aux expériences'
       : 'Back to experiences',
@@ -130,7 +138,36 @@ function ExperienceDetails({ experience, onBack, onBook }) {
 
     loadReviews()
   }, [experience?.id])
+  useEffect(() => {
+  const loadHost = async () => {
+    setHostName('')
+    setHostLoading(true)
 
+    if (!experience?.host_user_id) {
+      setHostName('لم يصل معرّف المضيف إلى الصفحة')
+      setHostLoading(false)
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', experience.host_user_id)
+      .maybeSingle()
+
+    if (error) {
+      setHostName('خطأ في قراءة بيانات المضيف: ' + error.message)
+    } else if (!data) {
+      setHostName('لم يتم العثور على سجل المضيف')
+    } else {
+      setHostName(data.full_name || 'الاسم فارغ')
+    }
+
+    setHostLoading(false)
+  }
+
+  loadHost()
+}, [experience?.host_user_id])
   if (!experience) {
     return null
   }
@@ -241,6 +278,48 @@ function ExperienceDetails({ experience, onBack, onBook }) {
           }}>
             ⌖ {experience.wilaya} - {experience.city}
           </p>
+          <div style={{
+  display: 'flex',
+  alignItems: 'center',
+  gap: '12px',
+  background: '#F5F0E6',
+  padding: '15px 18px',
+  borderRadius: '12px',
+  marginBottom: '25px'
+}}>
+  <div style={{
+    width: '42px',
+    height: '42px',
+    borderRadius: '50%',
+    background: '#193D32',
+    color: '#FFFFFF',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '20px'
+  }}>
+    ♡
+  </div>
+
+  <div>
+    <div style={{
+      color: '#858B84',
+      fontSize: '13px',
+      marginBottom: '4px'
+    }}>
+      {text.host}
+    </div>
+
+    <strong style={{
+      color: '#193D32',
+      fontSize: '16px'
+    }}>
+      {hostLoading
+        ? '...'
+        : hostName || text.hostUnavailable}
+    </strong>
+  </div>
+</div>
 
           <div style={{
             borderTop: '1px solid #E9E5DC',
